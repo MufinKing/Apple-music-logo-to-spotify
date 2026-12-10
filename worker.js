@@ -2,17 +2,18 @@
 //   GET /logo?name=Eminem                    -> the artist's Apple Music logo as an image (404 if there is none)
 //   GET /logo?name=Eminem&link=<Apple page>  -> same, without the iTunes search (the extension does it from your computer)
 //   add &debug=1 for a JSON diagnostic: code version, template found, result of each image attempt
-const VERSION = 4; // shown in debug mode so you can check that the right code is deployed
+const VERSION = 5; // shown in debug mode so you can check that the right code is deployed
 const COUNTRY = "fr"; // two-letter country code of the Apple Music store used for the artist search
 const UA = { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/126 Safari/537.36" };
 const ITUNES = `https://itunes.apple.com/search?entity=musicArtist&country=${COUNTRY}&limit=5&term=`;
 const LOGO_URL = /https:\/\/is\d-ssl\.mzstatic\.com\/image\/thumb\/[^"'\s,\\]+/;
-const CORS = { "access-control-allow-origin": "*", "access-control-allow-private-network": "true" };
+const CORS = { "access-control-allow-origin": "*" };
 const SIZES = [[1200, 480], [800, 320], [400, 133]];
 const STYLES = [["bb", "png"], ["bb", "webp"], ["bb", "jpg"], ["bb-60", "webp"], ["bb-60", "jpg"]]; // png/webp keep transparency
-const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-// cf: Cloudflare caches Apple's answers for 24 h, so each artist is only looked up once
-const get = u => fetch(u, { headers: UA, cf: { cacheEverything: true, cacheTtl: 86400 } });
+const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""); // \p{L}\p{N}: keeps letters of every script, otherwise Korean/Japanese/Cyrillic names become "" and match each other
+// cf: Cloudflare caches Apple's successful answers for 24 h, so each artist is only looked up once.
+// Errors (e.g. "Rate limit") are not cached, otherwise the artist would stay without a logo all day.
+const get = u => fetch(u, { headers: UA, cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 86400, "300-599": 0 } } });
 
 // Image template of the logo: first image URL right after `"artistLogo":{` in the page (both URL styles Apple uses).
 // "artistLogo":null or a missing key means no logo. No JSON.parse: the page is huge and the free plan allows only 10 ms of CPU per request.
@@ -28,7 +29,8 @@ async function findArtist(name) {
   const text = await r.text();
   let json;
   try { json = JSON.parse(text); } catch { throw new Error(`iTunes search: HTTP ${r.status}, response "${text.slice(0, 60)}"`); }
-  return json.results.find(a => norm(a.artistName) === norm(name)); // exact name only: no logo rather than the wrong logo
+  const n = norm(name);
+  return n ? json.results.find(a => norm(a.artistName) === n) : undefined; // exact name only: no logo rather than the wrong logo
 }
 
 // The link sent by the extension is only accepted if it points to a music.apple.com page
@@ -49,7 +51,6 @@ async function firstImage(tpl, tries) {
 
 export default {
   async fetch(req) {
-    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...CORS, "access-control-allow-headers": "*" } });
     const q = new URL(req.url).searchParams;
     const name = q.get("name");
     if (!name) return new Response("usage: /logo?name=Artist", { status: 400, headers: CORS });

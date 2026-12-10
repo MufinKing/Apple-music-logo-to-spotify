@@ -19,7 +19,7 @@
   const ITUNES = `https://itunes.apple.com/search?entity=musicArtist&country=${COUNTRY}&limit=5&term=`;
   const cache = new Map(); // name -> Promise<{ status, url?, dark?, local?, msg? }>
   const onArtist = () => Spicetify.Platform.History.location.pathname.startsWith("/artist/");
-  const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""); // \p{L}\p{N}: keeps letters of every script, otherwise Korean/Japanese/Cyrillic names become "" and match each other
 
   const note = msg => DEBUG && Spicetify.showNotification("Apple Music logos: " + msg);
   let warned = false; // real errors are only shown once
@@ -55,7 +55,8 @@
   async function appleLink(name) {
     try {
       const r = await fetch(ITUNES + encodeURIComponent(name));
-      return (await r.json()).results.find(a => norm(a.artistName) === norm(name))?.artistLinkUrl ?? null;
+      const n = norm(name);
+      return (n && (await r.json()).results.find(a => norm(a.artistName) === n)?.artistLinkUrl) || null;
     } catch { return null; }
   }
 
@@ -122,7 +123,8 @@
   }
 
   let t;
-  const schedule = () => { clearTimeout(t); t = setTimeout(() => apply().catch(e => warn("error: " + e.message)), 150); };
+  // throttle (not debounce): at most one pass every 150 ms, even if Spotify changes the DOM continuously
+  const schedule = () => { t ??= setTimeout(() => { t = null; apply().catch(e => warn("error: " + e.message)); }, 150); };
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
   schedule(); // one pass at load, in case the artist page is already displayed
 })();
