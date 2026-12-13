@@ -3,10 +3,10 @@
 // Needs your own Cloudflare Worker: see README.md. MIT licence.
 (async function appleLogos() {
   // showNotification is sometimes defined later than Platform: wait for both, otherwise the extension crashes at startup
-  while (!(Spicetify?.showNotification && Spicetify?.Platform?.History)) await new Promise(r => setTimeout(r, 100));
+  while (!(Spicetify?.showNotification && Spicetify?.Platform?.History && Spicetify?.Menu && Spicetify?.LocalStorage && Spicetify?.PopupModal)) await new Promise(r => setTimeout(r, 100));
 
   // ---- Settings ----
-  const API = "https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/logo?name="; // your Worker URL, keeping the "/logo?name=" ending
+  const API = "https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/logo?name="; // your Worker URL, keeping the "/logo?name=" ending. Or leave it and set it in Spotify: profile menu > "Apple Music logos: Worker URL"
   const COUNTRY = "fr"; // two-letter country code of the Apple Music store used for the artist search
   const POSITION = "center"; // "center" | "right": bottom of the banner, on the "monthly listeners" row; "inline": above the name, on the left
   const HEIGHT = 72; // logo height in px
@@ -16,6 +16,11 @@
   const LISTENERS = /monthly listeners|auditeurs mensuels/i; // finds the artist banner (English/French UI): add your language
   // ------------------
 
+  // A Worker URL set from the profile menu (kept in Spotify's storage) wins over API: Marketplace installs cannot edit this file.
+  const KEY = "apple-logos:worker";
+  const saved = () => (Spicetify.LocalStorage.get(KEY) || "").trim().replace(/\/logo.*$/, "").replace(/\/+$/, ""); // tolerates a trailing "/" or a pasted "/logo?..."
+  const endpoint = () => saved() ? saved() + "/logo?name=" : API;
+  const configured = () => !endpoint().includes("YOUR-WORKER");
   const ITUNES = `https://itunes.apple.com/search?entity=musicArtist&country=${COUNTRY}&limit=5&term=`;
   const cache = new Map(); // name -> Promise<{ status, url?, dark?, local?, msg? }>
   const onArtist = () => Spicetify.Platform.History.location.pathname.startsWith("/artist/");
@@ -24,8 +29,7 @@
   const note = msg => DEBUG && Spicetify.showNotification("Apple Music logos: " + msg);
   let warned = false; // real errors are only shown once
   const warn = msg => { if (!warned) { warned = true; Spicetify.showNotification("Apple Music logos: " + msg, true); } };
-  if (API.includes("YOUR-WORKER")) return warn("set your Worker URL (API) at the top of apple-logos.js");
-  note("extension loaded, server = " + new URL(API).host);
+  note("extension loaded, server = " + (configured() ? new URL(endpoint()).host : "none"));
 
   // !important to beat the inline style Spotify puts on the title
   document.head.appendChild(Object.assign(document.createElement("style"), {
@@ -61,9 +65,10 @@
   }
 
   const logo = name => {
+    if (!configured()) { warn('set your Worker URL: profile menu > "Apple Music logos: Worker URL"'); return Promise.resolve({ status: 0 }); }
     if (!cache.has(name)) {
       cache.set(name, appleLink(name)
-        .then(link => fetch(API + encodeURIComponent(name) + (link ? "&link=" + encodeURIComponent(link) : ""), { cache: "no-cache" }) // no-cache: never reuse an old answer kept in Spotify's HTTP cache
+        .then(link => fetch(endpoint() + encodeURIComponent(name) + (link ? "&link=" + encodeURIComponent(link) : ""), { cache: "no-cache" }) // no-cache: never reuse an old answer kept in Spotify's HTTP cache
           .then(async r => {
             if (r.status === 404) return { status: 404 }; // this artist has no logo: normal
             if (!r.ok) { cache.delete(name); return { status: r.status, msg: (await r.text()).slice(0, 150) }; } // error: retry on the next visit
@@ -126,5 +131,25 @@
   // throttle (not debounce): at most one pass every 150 ms, even if Spotify changes the DOM continuously
   const schedule = () => { t ??= setTimeout(() => { t = null; apply().catch(e => warn("error: " + e.message)); }, 150); };
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  // Profile menu > "Apple Music logos: Worker URL": a small form to set the Worker URL without editing this file
+  function settings() {
+    const input = Object.assign(document.createElement("input"), { value: saved() || (configured() ? API.replace(/\/logo.*$/, "") : ""), placeholder: "https://apple-logos.your-subdomain.workers.dev" });
+    input.style.cssText = "width:100%;padding:8px;border-radius:4px";
+    const save = Object.assign(document.createElement("button"), { textContent: "Save" });
+    save.style.cssText = "margin-top:12px;padding:6px 16px;border-radius:16px;cursor:pointer";
+    save.onclick = () => {
+      Spicetify.LocalStorage.set(KEY, input.value.trim());
+      Spicetify.PopupModal.hide();
+      cache.clear();
+      warned = false;
+      document.querySelectorAll("[data-logo-for]").forEach(e => delete e.dataset.logoFor); // retry the artist page currently shown
+      schedule();
+    };
+    const box = document.createElement("div");
+    box.append(input, save);
+    Spicetify.PopupModal.display({ title: "Apple Music logos: Worker URL", content: box });
+  }
+  new Spicetify.Menu.Item("Apple Music logos: Worker URL", false, settings).register();
+
   schedule(); // one pass at load, in case the artist page is already displayed
 })();

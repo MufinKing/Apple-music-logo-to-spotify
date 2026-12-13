@@ -47,10 +47,15 @@ A Worker is needed because Spotify cannot read Apple Music's web pages directly 
 
 ### 2. Install the extension
 
+**From the Spicetify Marketplace (easiest):** open the Marketplace in Spotify, search for "Apple Music logos" and install it. Then click your profile picture (top right) > **Apple Music logos: Worker URL**, paste your Worker URL (for example `https://apple-logos.your-subdomain.workers.dev`) and click **Save**.
+
+**Or manually:**
+
 1. Open [`apple-logos.js`](apple-logos.js) in a text editor and set `API` to your Worker URL, keeping the `/logo?name=` ending:
    ```js
    const API = "https://apple-logos.your-subdomain.workers.dev/logo?name=";
    ```
+   You can also skip this step and set the URL in Spotify afterwards, from the profile menu as above.
 2. Copy the file into Spicetify's `Extensions` folder:
    - macOS / Linux: `cp apple-logos.js "$(spicetify path userdata)/Extensions/"`
    - Windows (PowerShell): `Copy-Item apple-logos.js "$(spicetify path userdata)\Extensions\"`
@@ -69,7 +74,7 @@ At the top of `apple-logos.js`:
 
 | Setting | Default | What it does |
 |---|---|---|
-| `API` | placeholder | Your Worker URL, ending with `/logo?name=` |
+| `API` | placeholder | Your Worker URL, ending with `/logo?name=`. A URL set from the profile menu takes priority. |
 | `COUNTRY` | `"fr"` | Two-letter country code of the Apple Music store used to search for the artist. Set your own country. |
 | `POSITION` | `"center"` | `"center"` or `"right"`: bottom of the banner, on the "monthly listeners" row. `"inline"`: above the name, on the left. |
 | `HEIGHT` | `72` | Logo height in pixels |
@@ -84,7 +89,7 @@ The Worker has the same `COUNTRY` setting at the top of `worker.js`. Keep both t
 
 | Symptom | Cause and fix |
 |---|---|
-| Notification "set your Worker URL" | Edit `API` in `apple-logos.js` (step 2.1), then reinstall the file. |
+| Notification "set your Worker URL" | Set it from the profile menu > **Apple Music logos: Worker URL**, or edit `API` in `apple-logos.js` and reinstall the file. |
 | Notification "logo server unreachable" | The Worker URL is wrong or the Worker is down. Open the test URL from step 1 in a browser. |
 | Red notification mentioning `iTunes search … Rate limit` | Apple limits searches per IP address. The extension normally searches from your computer, so this means that search failed too. Wait a few minutes and revisit the artist. |
 | Notification "artist title not found" | Spotify changed its layout. Adjust `TITLE` (inspect the artist name with Spicetify's developer tools). |

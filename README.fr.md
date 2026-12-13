@@ -47,10 +47,15 @@ Un Worker est nécessaire parce que Spotify ne peut pas lire directement les pag
 
 ### 2. Installer l'extension
 
+**Depuis le Marketplace Spicetify (le plus simple) :** ouvre le Marketplace dans Spotify, cherche « Apple Music logos » et installe-la. Clique ensuite sur ta photo de profil (en haut à droite) > **Apple Music logos: Worker URL**, colle l'URL de ton Worker (par exemple `https://apple-logos.ton-sous-domaine.workers.dev`) et clique sur **Save**.
+
+**Ou à la main :**
+
 1. Ouvre [`apple-logos.js`](apple-logos.js) dans un éditeur de texte et remplace `API` par l'URL de ton Worker, en gardant la fin `/logo?name=` :
    ```js
    const API = "https://apple-logos.ton-sous-domaine.workers.dev/logo?name=";
    ```
+   Tu peux aussi sauter cette étape et régler l'URL ensuite dans Spotify, depuis le menu du profil comme ci-dessus.
 2. Copie le fichier dans le dossier `Extensions` de Spicetify :
    - macOS / Linux : `cp apple-logos.js "$(spicetify path userdata)/Extensions/"`
    - Windows (PowerShell) : `Copy-Item apple-logos.js "$(spicetify path userdata)\Extensions\"`
@@ -69,7 +74,7 @@ En haut de `apple-logos.js` :
 
 | Réglage | Défaut | Rôle |
 |---|---|---|
-| `API` | valeur d'exemple | L'URL de ton Worker, terminée par `/logo?name=` |
+| `API` | valeur d'exemple | L'URL de ton Worker, terminée par `/logo?name=`. Une URL réglée depuis le menu du profil est prioritaire. |
 | `COUNTRY` | `"fr"` | Code pays à deux lettres du store Apple Music utilisé pour chercher l'artiste. Mets le tien. |
 | `POSITION` | `"center"` | `"center"` ou `"right"` : en bas du bandeau, sur la ligne des auditeurs mensuels. `"inline"` : au-dessus du nom, à gauche. |
 | `HEIGHT` | `72` | Hauteur du logo en pixels |
@@ -84,7 +89,7 @@ Le Worker a le même réglage `COUNTRY` en haut de `worker.js`. Garde les deux i
 
 | Symptôme | Cause et solution |
 |---|---|
-| Notification « set your Worker URL » | Modifie `API` dans `apple-logos.js` (étape 2.1), puis recopie le fichier. |
+| Notification « set your Worker URL » | Règle-la depuis le menu du profil > **Apple Music logos: Worker URL**, ou modifie `API` dans `apple-logos.js` et recopie le fichier. |
 | Notification « logo server unreachable » | L'URL du Worker est fausse ou le Worker est en panne. Ouvre l'URL de test de l'étape 1 dans un navigateur. |
 | Notification rouge mentionnant `iTunes search … Rate limit` | Apple limite les recherches par adresse IP. L'extension cherche normalement depuis ton ordinateur, donc cette recherche a échoué aussi. Attends quelques minutes et revisite l'artiste. |
 | Notification « artist title not found » | Spotify a changé son affichage. Ajuste `TITLE` (inspecte le nom de l'artiste avec les outils de développement de Spicetify). |
