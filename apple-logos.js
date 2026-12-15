@@ -10,7 +10,7 @@
   const COUNTRY = "fr"; // two-letter country code of the Apple Music store used for the artist search
   const POSITION = "center"; // "center" | "right": bottom of the banner, on the "monthly listeners" row; "inline": above the name, on the left
   const HEIGHT = 72; // logo height in px
-  const PLATE = "#fff"; // background behind dark logos (invisible on Spotify's dark banner); "" to disable
+  const PLATE = ""; // background behind dark logos (invisible on Spotify's dark banner), e.g. "#fff"; "" = none
   const DEBUG = false; // true = small notifications in Spotify showing what happens
   const TITLE = '[data-encore-id="adaptiveTitle"]'; // the artist name in Spotify's markup: adjust if Spotify changes it
   const LISTENERS = /monthly listeners|auditeurs mensuels/i; // finds the artist banner (English/French UI): add your language

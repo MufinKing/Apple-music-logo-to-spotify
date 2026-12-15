@@ -94,7 +94,7 @@ Le Worker a le même réglage `COUNTRY` en haut de `worker.js`. Garde les deux i
 | Notification rouge mentionnant `iTunes search … Rate limit` | Apple limite les recherches par adresse IP. L'extension cherche normalement depuis ton ordinateur, donc cette recherche a échoué aussi. Attends quelques minutes et revisite l'artiste. |
 | Notification « artist title not found » | Spotify a changé son affichage. Ajuste `TITLE` (inspecte le nom de l'artiste avec les outils de développement de Spicetify). |
 | Le nom en texte reste | Normal : l'artiste n'a pas de logo Apple Music, ou les noms diffèrent. Mets `DEBUG = true` pour voir ce qui se passe. |
-| Logo peu visible | Ajuste `PLATE`, ou mets-le à `""`. |
+| Logo peu visible | Les logos sombres se confondent avec le bandeau. Mets une couleur claire dans `PLATE`, par exemple `"#fff"`. |
 | `Extension "apple-logos.js" not found` au moment d'appliquer | Le fichier n'est pas dans le dossier `Extensions`, ou porte un autre nom. Vérifie avec `ls "$(spicetify path userdata)/Extensions"`. |
 
 Pour un problème côté Worker, ouvre `https://<url-de-ton-worker>/logo?name=<Artiste>&debug=1` : il montre l'artiste trouvé, le gabarit et chaque essai d'image.
