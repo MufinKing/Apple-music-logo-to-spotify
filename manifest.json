@@ -1,7 +1,7 @@
 [
   {
     "name": "Apple Music logos",
-    "description": "Shows the artist's Apple Music logo in place of their name on artist pages. Needs your own free Cloudflare Worker (see README), then set its URL from the profile menu.",
+    "description": "Shows the artist's Apple Music logo in place of their name on artist pages. Works out of the box, no setup needed.",
     "preview": "preview.png",
     "main": "apple-logos.js",
     "readme": "README.md",
